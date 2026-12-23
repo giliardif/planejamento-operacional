@@ -1,5 +1,8 @@
 """Read-only Gold access. A configured but unavailable database never masquerades as live data."""
 import os
+import logging
+
+logger = logging.getLogger("planning.storage")
 from datetime import date
 from .model import load_snapshot, validate_snapshot, Scenario, simulate
 
@@ -17,13 +20,15 @@ def database_enabled():
 def query(sql, parameters=()):
     try:
         import psycopg
-        with psycopg.connect(os.environ["PLANNING_DATABASE_URL"], connect_timeout=8,
-                             options="-c statement_timeout=10000 -c default_transaction_read_only=on") as conn:
+        with psycopg.connect(os.environ["PLANNING_DATABASE_URL"], connect_timeout=8) as conn:
             with conn.cursor() as cur:
+                cur.execute("SET TRANSACTION READ ONLY")
+                cur.execute("SET LOCAL statement_timeout = '10s'")
                 cur.execute(sql, parameters)
                 return cur.fetchall()
     except Exception as exc:
         # Never expose connection strings or underlying driver messages to clients.
+        logger.warning("Gold query failed: %s SQLSTATE=%s", type(exc).__name__, getattr(exc,"sqlstate",None))
         raise DatabaseUnavailable("Banco de dados indisponível") from exc
 
 
