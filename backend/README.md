@@ -54,3 +54,33 @@ O frontend HTML permanece estático e pode ser servido via Vercel com proxy
 de /api/v1/* para o backend aprovado. A produção não é alterada nesta etapa.
 O plano gratuito pode suspender o serviço após inatividade; a primeira requisição
 pode demorar. O snapshot não é atualizado automaticamente por esta API.
+
+## Execução manual de dados sintéticos
+
+`POST /api/v1/pipeline` executa a função transacional `planning_control.run_daily`
+para a data atual de Recife, recuperando até sete datas pendentes. Não aceita datas,
+SQL nem parâmetros operacionais do visitante. O bloqueio transacional compartilhado
+com o scheduler impede concorrência (HTTP 409); a chave `manual:AAAA-MM-DD` limita
+a execução manual efetiva a uma por dia e impede repetição/duplicação. Uma falha
+reverte a transação e permite nova tentativa. O agendamento existente é preservado.
+
+A ação pública é intencional e restrita aos dados sintéticos deste portfólio.
+Só é habilitada com `PLANNING_MANUAL_PIPELINE=public-synthetic` e a credencial
+privada `PLANNING_ETL_URL` do perfil `planning_etl`. A conexão de leitura permanece
+em `PLANNING_DATABASE_URL` com `planning_reader`. Nunca habilitar esse modo público
+para dados reais; nesse caso, exigir autenticação e autorização de operador.
+Sem configuração explícita, retorna HTTP 503 e não grava nada.
+
+O painel indica execução em andamento e atualiza o cenário mais recente apenas
+após conclusão confirmada. Em falha na consulta posterior, distingue a execução
+concluída da atualização ainda não confirmada. Timeout não é tratado como cancelamento
+nem como sucesso. A data de geração do snapshot permanece visível; a verificação
+manual informa seu próprio horário, inclusive quando nenhuma nova data foi criada.
+
+Homologação desta mudança: branch Git `feat/manual-pipeline`, banco Neon isolado
+`teste-botao-pipeline`. Não apontar a prévia ao banco usado pelo painel publicado.
+
+Validação: `python -m unittest backend.test_api backend.test_history backend.test_pipeline`
+e `node --test tests/*.test.cjs tests/*.test.mjs`. Para o teste legado do modelo,
+gere antes `data/planning/gold/planning.json` a partir do snapshot versionado ou execute
+`planning_pipeline.py` localmente (sem substituir o snapshot publicado).

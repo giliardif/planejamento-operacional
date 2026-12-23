@@ -35,6 +35,22 @@
     },220)
   }
   function cancel(){ revision++;clearTimeout(timer);if(controller)controller.abort(); }
+  async function runPipeline(){
+    const ctl=new AbortController(), t=setTimeout(()=>ctl.abort(),65000);
+    try {
+      const response=await fetch('/api/v1/pipeline',{method:'POST',signal:ctl.signal,cache:'no-store'});
+      if(response.status===409)throw Error('O pipeline já está em execução. Aguarde e atualize os dados.');
+      if(response.status===503)throw Error('Execução indisponível neste ambiente. Tente novamente mais tarde.');
+      if(!response.ok)throw Error('Não foi possível confirmar a execução. Atualize os dados antes de tentar novamente.');
+      const out=await response.json();
+      if(out.status!=='completed'||out.source!=='synthetic'||!Number.isInteger(out.days_inserted)||
+         out.days_inserted<0||out.days_inserted>7||!Number.isFinite(Date.parse(out.completed_at)))throw Error('Resultado do pipeline inválido.');
+      return out;
+    } catch(error) {
+      if(error.name==='AbortError')throw Error('Tempo de espera excedido. A execução pode continuar no servidor; atualize os dados para conferir.');
+      throw error;
+    } finally {clearTimeout(t)}
+  }
   async function get(path){
     const ctl=new AbortController(), t=setTimeout(()=>ctl.abort(),45000);
     try{
@@ -43,6 +59,6 @@
       return await response.json();
     }finally{clearTimeout(t)}
   }
-  root.PlanningAPI={update,cancel,history:()=>get('/api/v1/history'),
+  root.PlanningAPI={update,cancel,runPipeline,pipelineStatus:()=>get('/api/v1/pipeline'),history:()=>get('/api/v1/history'),
     snapshot:date=>get('/api/v1/snapshot'+(date?'?date='+encodeURIComponent(date):''))};
 })(window);

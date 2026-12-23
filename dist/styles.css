@@ -88,3 +88,11 @@ section{margin:0 0 16px}.section-head{display:flex;align-items:center;justify-co
 .project-nav{padding-top:8px}
 .menu-collapsed .nav-link{justify-content:center;gap:0;min-width:48px;padding:10px 14px}
 }
+
+.pipeline-feedback{margin:0 0 18px;padding:10px 14px;border:1px solid #dce4eb;border-radius:6px;background:#f4f7fa;color:#526579;font-size:12px;line-height:1.6}
+.pipeline-feedback[data-state="running"]{background:#edf4ff;color:#1f5293;border-color:#bed5f3}
+.pipeline-feedback[data-state="success"]{background:#edf8f3;color:#23694c;border-color:#b9ddca}
+.pipeline-feedback[data-state="error"],.pipeline-feedback[data-state="warning"]{background:#fff5e9;color:#86501b;border-color:#edcda5}
+#run-pipeline:disabled{opacity:.65;cursor:wait}
+.data-line{flex-wrap:wrap;gap:10px}
+@media(max-width:600px){#run-pipeline{min-height:42px}.pipeline-feedback{font-size:11px}}

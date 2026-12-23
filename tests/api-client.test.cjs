@@ -45,3 +45,16 @@ test('discards out-of-order response after scenario change',async()=>{
   await new Promise(r=>setTimeout(r,500));
   assert.equal(oldApplied,false);
 });
+
+test('pipeline uses POST and validates completed result',async()=>{
+  const api=setup(async(url,options)=>{
+    assert.equal(url,'/api/v1/pipeline');assert.equal(options.method,'POST');
+    return {ok:true,json:async()=>({source:'synthetic',status:'completed',days_inserted:0,completed_at:'2026-12-23T15:00:00-03:00'})};
+  });
+  assert.equal((await api.runPipeline()).days_inserted,0);
+});
+test('pipeline conflict, failure and invalid result cannot become success',async()=>{
+  for(const response of [{ok:false,status:409},{ok:false,status:503},{ok:true,json:async()=>({status:'running'})}]){
+    await assert.rejects(setup(async()=>response).runPipeline());
+  }
+});
