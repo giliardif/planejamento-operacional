@@ -33,9 +33,11 @@ A extensão executa uma cópia preservada do ETL anterior e grava o resultado em
 - Validação de interação no navegador desktop: cenário pico, aplicar equipe sugerida e restaurar cenário.
 
 ## Publicação
-Versão de prévia. Não publicada em produção; aguarda aprovação visual.
+Endereço de produção: https://planejamento-operacional-nu.vercel.app/.
+Publicação da integração PostgreSQL autorizada em 23/12/2026. O frontend no Vercel
+consulta a API no Render, que lê o histórico Gold no Neon.
 
-## Homologação 2.0 — histórico PostgreSQL
+## Histórico PostgreSQL
 O painel consulta o histórico diário Gold e permite selecionar a data do cenário. O simulador
 recalcula a data selecionada; a API é somente leitura, e o snapshot estático anterior é exibido
 explicitamente como contingência. As camadas Bronze/Silver/Gold são persistidas; a carga inicial
@@ -50,4 +52,6 @@ uvicorn backend.main:app --host 0.0.0.0 --port 8000
 Para conectar PostgreSQL, configure a variável privada PLANNING_DATABASE_URL no backend.
 Sem essa variável, a API identifica o snapshot estático como tal. Com a variável configurada,
 erros de banco retornam HTTP 503; o navegador conserva o último cenário e explica a contingência.
-O branch principal não é alterado durante a homologação.
+A integração validada em `feat/pipeline-neon` é incorporada à branch `main` para publicação.
+O endpoint Render mantém o nome técnico `planejamento-operacional-neon-preview`;
+é o serviço dedicado usado pela integração publicada.
