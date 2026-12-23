@@ -18,7 +18,7 @@
   <div class="sidebar-footer"><b>Giliardi Freitas</b><small>Portfólio de dados</small></div>
 </aside>
 <main>
-<header class="top"><div><h1>Planejamento Operacional</h1><p>Capacidade e produtividade | Centro de distribuição</p></div><div class="top-right"><span class="source-label">Dados simulados</span><button class="outline" id="export">Exportar CSV</button></div></header>
+<header class="top"><div><h1>Planejamento Operacional</h1><p>Capacidade e produtividade | Centro de distribuição</p></div><div class="top-right"><span class="source-label">Dados simulados</span><span id="api-status" class="api-status" role="status">API: conectando</span><button class="outline" id="export">Exportar CSV</button></div></header>
 <div class="filterbar"><div class="context"><span>Data do cenário</span><b>22/12/2026</b></div><div class="context"><span>Janela operacional</span><b>10:00 – 18:00</b></div><label class="context" for="scenario-select"><span>Cenário operacional</span><select id="scenario-select"><option value="base">Base</option><option value="peak">Pico +20%</option><option value="low">Eficiência 75%</option><option value="custom" disabled>Personalizado</option></select></label><div class="context"><span>Eficiência</span><b id="filter-efficiency">85%</b></div></div><section id="overview" aria-labelledby="overview-title">
 <div class="section-head"><div><h2 id="overview-title">Visão geral</h2></div><span class="scenario-label" id="scenario-label">Cenário base</span></div>
 <div class="kpis">
@@ -70,6 +70,6 @@
 <footer>Projeto de portfólio · Giliardi Freitas · Demonstração com dados simulados</footer>
 </main>
 </div>
-<script src="planning-data.js"></script><script src="model.js"></script><script src="app.js"></script>
+<script src="planning-data.js"></script><script src="model.js"></script><script src="api-client.js"></script><script src="app.js"></script>
 </body>
 </html>

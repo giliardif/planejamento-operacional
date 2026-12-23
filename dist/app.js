@@ -55,8 +55,8 @@ function drawTable(r){
   $('hour-rows').innerHTML=r.rows.map(x=>'<tr><td>'+dateLabel(x.hour)+'–'+dateLabel(x.hour+1)+'</td><td>'+fmt(x.demand)+'</td><td>'+fmt(x.available)+'</td><td>'+fmt(x.capacity)+'</td><td>'+fmt(x.shipped)+'</td><td><b>'+fmt(x.backlog)+'</b></td><td><span class="status '+(!x.backlog?'ok':'')+'">'+(!x.backlog?'Sem saldo':x.hour===17?'Risco no corte':'Saldo em fila')+'</span></td></tr>').join('');
   $('hour-total').innerHTML='<tr><td>Total / corte</td><td>'+fmt(sum(r.rows.map(x=>x.demand)))+'</td><td>—</td><td>'+fmt(r.capacity*r.rows.length)+'</td><td>'+fmt(r.shipped)+'</td><td>'+fmt(r.backlog)+'</td><td>'+(!r.backlog?'Meta atendida':'Risco de atraso')+'</td></tr>';
 }
-function render(){
-  current=simulate(data,config);const r=current, team=sum(config.people), capTotal=r.capacity*r.rows.length, extras=r.extra, isBase=config.growth===0&&config.efficiency===85&&config.people.every((p,i)=>p===baseConfig.people[i]);
+function render(remote=null){
+  current=remote || simulate(data,config);const r=current, team=sum(config.people), capTotal=r.capacity*r.rows.length, extras=r.extra, isBase=config.growth===0&&config.efficiency===85&&config.people.every((p,i)=>p===baseConfig.people[i]);
   const baseStaff=config.people.every((p,i)=>p===baseConfig.people[i]);
   $('scenario-select').value=isBase?'base':baseStaff&&config.growth===20&&config.efficiency===85?'peak':baseStaff&&config.growth===0&&config.efficiency===75?'low':'custom';
   put('filter-efficiency',config.efficiency+'%');
@@ -86,6 +86,10 @@ function render(){
   $('recommend-staff').innerHTML=data.stages.map((s,i)=>'<div><small>'+s.name+'</small><b>'+r.requiredPeople[i]+'</b></div>').join('');
   $('apply').disabled=extras===0;
   drawChart(r);drawStages(r);drawBacklog(r);drawStaffing(r);drawTable(r);
+  if(!remote) window.PlanningAPI.update(config,data,result=>render(result),state=>{
+    put('api-status',({checking:'API: conectando',online:'API: conectada',local:'API: cálculo local'})[state]);
+    $('api-status').dataset.state=state;
+  });
 }
 function exportCsv(){
   const rows=[['Cenário simulado','Data',data.scenario_date],['Eficiência (%)',config.efficiency],['Variação das entradas (%)',config.growth],['Saldo inicial',data.initial_backlog],['Equipe',...config.people],['Etapas',...data.stages.map(stageName)],[],['Intervalo','Entradas','Disponíveis','Capacidade','Expedição prevista','Saldo final'],...current.rows.map(r=>[dateLabel(r.hour)+'–'+dateLabel(r.hour+1),r.demand,r.available,r.capacity,r.shipped,r.backlog]),['Total / corte',sum(current.rows.map(r=>r.demand)),'',current.capacity*current.rows.length,current.shipped,current.backlog]];

@@ -8,7 +8,7 @@
         config.people.some(n => !Number.isInteger(n) || n < 0 || n > 200)) {
       throw new Error('Parâmetros fora do intervalo permitido.');
     }
-    const arrivals = data.arrivals.map(n => Math.round(n * (1 + growth / 100)));
+    const arrivals = data.arrivals.map(n => Number.isInteger(growth) ? Math.floor((n * (100 + growth) + 50) / 100) : Math.round(n * (1 + growth / 100)));
     const capacities = data.stages.map((s,i) => Math.floor(config.people[i] * s.rate * efficiency / 100));
     const capacity = Math.min(...capacities);
     let backlog = data.initial_backlog, shipped = 0;
@@ -25,7 +25,7 @@
     for (let i=1; i<arrivals.length; i++) {
       requiredRate = Math.max(requiredRate, arrivals.slice(i).reduce((a,b)=>a+b,0)/(arrivals.length-i));
     }
-    const requiredPeople = data.stages.map(s=>Math.ceil(Math.ceil(requiredRate)/(s.rate*efficiency/100)));
+    const requiredPeople = data.stages.map(s=>Number.isInteger(efficiency) ? Math.ceil(Math.ceil(requiredRate)*100/(s.rate*efficiency)) : Math.ceil(Math.ceil(requiredRate)/(s.rate*efficiency/100)));
     return {rows, capacities, capacity, backlog, shipped, total,
       coverage: total ? shipped / total * 100 : null,
       utilization: capacity ? total/(capacity*arrivals.length)*100 : null,

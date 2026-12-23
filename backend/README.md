@@ -1,0 +1,56 @@
+# Backend de homologação — Planejamento Operacional
+
+API FastAPI sem persistência de dados pessoais, exclusivamente sobre o snapshot
+Gold sintético versionado pelo ETL. Não executa o pipeline a cada requisição.
+Não requer credencial, banco, nem acesso a outro repositório.
+
+## Executar localmente
+
+```bash
+python -m pip install -r backend/requirements.txt
+python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
+```
+
+O dashboard servido pela mesma origem em http://127.0.0.1:8000/ comunica-se com a API.
+Documentação OpenAPI em /docs. Sem API, a interface calcula localmente e indica
+essa condição. A versão publicada do frontend (branch main) não muda nesta etapa.
+
+| Método | Caminho | Finalidade |
+|---|---|---|
+| GET | /healthz | Health check, versão e origem |
+| GET | /api/v1/snapshot | Dados Gold, qualidade e rastreabilidade |
+| GET | /api/v1/base | Indicadores do cenário base |
+| POST | /api/v1/simulate | Dimensionamento e expedição por hora |
+
+Exemplo de corpo JSON:
+```json
+{"growth":20,"efficiency":85,"people":[12,6,4]}
+```
+A API aceita crescimento inteiro de -50 a 100, eficiência de 50 a 100 e equipe
+de três etapas, de 0 a 200 pessoas por etapa. Rejeita valores fora do intervalo
+com HTTP 422. Não grava ou altera a base. Após confirmar o snapshot e os parâmetros,
+o frontend utiliza a resposta da API; chamadas expiradas ou incompatíveis
+retornam ao cálculo local com indicação visível. O intervalo de validação da API
+corresponde aos controles do dashboard.
+
+## Testes e correção
+
+```bash
+python -m pip install httpx
+python -m unittest backend.test_api -v
+```
+
+1.364 pares de resultados do motor Python × JavaScript (341 cenários de
+demanda/eficiência e quatro perfis de equipe). Correção de arredondamento inteiro:
+390 × 115% = 448,5 arredonda para 449, em vez de 448 por imprecisão binária.
+Cenários base e pico +20% permanecem iguais aos validados anteriormente.
+
+## Homologação
+
+Render Web Service, Python, branch de integração, plano gratuito, health check
+em /healthz, build `pip install -r backend/requirements.txt`, start
+`uvicorn backend.main:app --host 0.0.0.0 --port $PORT`.
+O frontend HTML permanece estático e pode ser servido via Vercel com proxy
+de /api/v1/* para o backend aprovado. A produção não é alterada nesta etapa.
+O plano gratuito pode suspender o serviço após inatividade; a primeira requisição
+pode demorar. O snapshot não é atualizado automaticamente por esta API.
