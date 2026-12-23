@@ -16,7 +16,18 @@ function staffControls(){
   document.querySelectorAll('.stepper button').forEach(el=>el.addEventListener('click',()=>{let i=+el.dataset.i;config.people[i]=Math.max(0,Math.min(200,config.people[i]+Number(el.dataset.d)));render()}));
   data.stages.forEach((s,i)=>{$('staff-'+i).addEventListener('change',e=>{const n=Number(e.target.value);config.people[i]=Number.isFinite(n)?Math.max(0,Math.min(200,Math.trunc(n))):config.people[i];render()})});
   }
+function setupMenuToggle(){
+  const app=document.querySelector('.app'), button=$('menu-toggle');
+  button.addEventListener('click',()=>{
+    const collapsed=app.classList.toggle('menu-collapsed');
+    button.setAttribute('aria-expanded',String(!collapsed));
+    const label=collapsed?'Expandir menu':'Recolher menu';
+    button.setAttribute('aria-label',label);
+    button.title=label;
+  });
+}
 function controls(){
+  setupMenuToggle();
   staffControls();
   $('date-select').addEventListener('change',e=>loadData(e.target.value));
   $('reload-data').addEventListener('click',()=>loadData());

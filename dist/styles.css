@@ -63,3 +63,28 @@ section{margin:0 0 16px}.section-head{display:flex;align-items:center;justify-co
 .nav-icon{width:18px;height:18px;flex-basis:18px}
 }
 @media(prefers-reduced-motion:reduce){.nav-link{transition:none}}
+
+/* Recolher e expandir navegação */
+.sidebar-tools{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:14px 16px 0}
+.sidebar-tools>span{font-size:.64rem;font-weight:700;letter-spacing:.09em;color:#718294}
+.menu-toggle{display:flex;align-items:center;justify-content:center;flex:0 0 44px;width:44px;height:44px;padding:10px;border:1px solid #d5dfe7;border-radius:7px;background:#fff;color:#36556f;cursor:pointer}
+.menu-toggle:hover{background:#e8f2fa;border-color:#a7c9e1}
+.menu-toggle svg{width:20px;height:20px}
+.project-nav{padding-top:14px}
+.menu-collapsed .menu-toggle svg{transform:rotate(180deg)}
+.menu-collapsed .nav-copy{display:none}
+@media(min-width:841px){
+.app.menu-collapsed{grid-template-columns:76px minmax(0,1fr)}
+.menu-collapsed .sidebar-tools{padding:14px 0 0;justify-content:center}
+.menu-collapsed .sidebar-tools>span,.menu-collapsed .nav-caption,.menu-collapsed .sidebar-footer,.menu-collapsed .brand>*{display:none}
+.menu-collapsed .brand{padding:0;align-items:center}
+.menu-collapsed .brand::before{content:"PO";font-size:1.1rem;font-weight:700;letter-spacing:.06em}
+.menu-collapsed .project-nav{padding:14px 8px}
+.menu-collapsed .nav-link{justify-content:center;gap:0;min-height:52px;padding:12px 0}
+}
+@media(max-width:840px){
+.sidebar-tools{padding:8px 10px 0}
+.sidebar-tools>span{font-size:.63rem}
+.project-nav{padding-top:8px}
+.menu-collapsed .nav-link{justify-content:center;gap:0;min-width:48px;padding:10px 14px}
+}
