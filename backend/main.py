@@ -4,7 +4,7 @@ from fastapi import FastAPI, HTTPException, Response, Request
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from .model import ROOT, Scenario, simulate
-from . import storage
+from . import storage, pipeline
 
 DATA = storage.STATIC  # snapshot legado para testes e contingência offline
 VERSION = "2.0.0-preview"
@@ -63,6 +63,18 @@ def base(response: Response, date: Date | None = None):
 def calculate(config: Scenario, response: Response, date: Date | None = None):
     response.headers["Cache-Control"] = "no-store"
     return scenario_response(get_data(date), config)
+
+
+@app.get("/api/v1/pipeline")
+def pipeline_status(response: Response):
+    response.headers["Cache-Control"] = "no-store"
+    return {"enabled": pipeline.enabled(), "source": "synthetic"}
+
+
+@app.post("/api/v1/pipeline")
+def execute_pipeline(response: Response):
+    response.headers["Cache-Control"] = "no-store"
+    return pipeline.run()
 
 
 @app.get("/api/{unknown:path}", include_in_schema=False)

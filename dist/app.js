@@ -179,6 +179,7 @@ async function loadData(requested=null){
     selector.value=d.scenario_date;
     setData(d);historyTable();
     put('data-status',databaseMode==='postgresql'?'Gold / PostgreSQL · dados simulados':'Snapshot estático · dados simulados');
+    return databaseMode==='postgresql';
   }catch(err){
     if(id!==dataRevision)return;
     selector.value=data.scenario_date;
@@ -191,3 +192,32 @@ async function loadData(requested=null){
 controls();render();showScreen(['overview','simulator','hourly','history','method'].includes(location.hash.slice(1))?location.hash.slice(1):'overview');
 put('data-updated','Gerado em '+new Date(data.generated_at).toLocaleString('pt-BR',{timeZone:'America/Recife'}));
 loadData();
+
+let pipelineBusy=false;
+$('run-pipeline').addEventListener('click',async()=>{
+  if(pipelineBusy)return;
+  pipelineBusy=true;
+  const button=$('run-pipeline'), feedback=$('pipeline-feedback');
+  button.disabled=true;button.textContent='Executando...';
+  feedback.dataset.state='running';feedback.setAttribute('aria-busy','true');
+  put('pipeline-status','Executando pipeline · validando e consolidando os cenários simulados no banco...');
+  try {
+    const out=await window.PlanningAPI.runPipeline();
+    put('pipeline-status','Pipeline concluído · consultando os dados atualizados...');
+    const refreshed=await loadData();
+    const time=new Date(out.completed_at).toLocaleString('pt-BR',{timeZone:'America/Recife'});
+    if(!refreshed){
+      feedback.dataset.state='warning';
+      put('pipeline-status','Pipeline concluído em '+time+', mas não foi possível confirmar a atualização do painel. Use Atualizar dados.');
+    } else {
+      feedback.dataset.state='success';
+      put('pipeline-status',(out.days_inserted?out.days_inserted+' cenário(s) gerado(s)':'Base já atualizada · nenhum registro duplicado')+' · Execução conferida em '+time);
+    }
+  } catch(error){
+    feedback.dataset.state='error';
+    put('pipeline-status',error.message||'Não foi possível confirmar a execução. Atualize os dados para conferir.');
+  } finally {
+    pipelineBusy=false;button.disabled=false;button.textContent='Executar pipeline';
+    feedback.setAttribute('aria-busy','false');
+  }
+});
