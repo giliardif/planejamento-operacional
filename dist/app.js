@@ -29,7 +29,7 @@ function controls(){
   $('go-sim').addEventListener('click',()=>showScreen('simulator'));
   $('apply').addEventListener('click',()=>{config.people=config.people.map((p,i)=>Math.max(p,current.requiredPeople[i]));render()});
   $('export').addEventListener('click',exportCsv);
-  document.querySelectorAll('.nav-link').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();showScreen(a.getAttribute('href').slice(1));}));
+  document.querySelectorAll('.nav-link, [data-screen]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();showScreen(a.getAttribute('href').slice(1));}));
 }
 function preset(growth,efficiency){config={growth,efficiency,people:[...baseConfig.people]};render()}
 function drawChart(r){
@@ -175,6 +175,6 @@ async function loadData(requested=null){
     if(id===dataRevision){selector.disabled=historyRows.length===0;$('reload-data').disabled=false;}
   }
 }
-controls();render();showScreen('overview');
+controls();render();showScreen(['overview','simulator','hourly','history','method'].includes(location.hash.slice(1))?location.hash.slice(1):'overview');
 put('data-updated','Gerado em '+new Date(data.generated_at).toLocaleString('pt-BR',{timeZone:'America/Recife'}));
 loadData();
