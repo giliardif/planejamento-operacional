@@ -105,6 +105,8 @@ function exportCsv(){
   const a=document.createElement('a');a.href=url;a.download='planejamento-operacional-cenario.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 function showScreen(screen){
+  if(!['overview','simulator','hourly','history','method'].includes(screen))return;
+  if(location.hash!=='#'+screen)history.replaceState(null,'','#'+screen);
   ['overview','simulator','hourly','history','method'].forEach(id=>$(id).hidden=id!==screen);
   document.querySelectorAll('.nav-link').forEach(a=>{
     const active=a.getAttribute('href')==='#'+screen;
