@@ -34,3 +34,20 @@ A extensão executa uma cópia preservada do ETL anterior e grava o resultado em
 
 ## Publicação
 Versão de prévia. Não publicada em produção; aguarda aprovação visual.
+
+## Homologação 2.0 — histórico PostgreSQL
+O painel consulta o histórico diário Gold e permite selecionar a data do cenário. O simulador
+recalcula a data selecionada; a API é somente leitura, e o snapshot estático anterior é exibido
+explicitamente como contingência. As camadas Bronze/Silver/Gold são persistidas; a carga inicial
+de 90 dias e o agendamento diário são documentados em [database/README.md](database/README.md).
+Dados 100% simulados, incluindo falhas intencionalmente inseridas para demonstrar qualidade.
+```bash
+pip install -r backend/requirements.txt
+python -m unittest backend.test_api backend.test_history
+node --test tests/*.test.cjs tests/*.test.mjs
+uvicorn backend.main:app --host 0.0.0.0 --port 8000
+```
+Para conectar PostgreSQL, configure a variável privada PLANNING_DATABASE_URL no backend.
+Sem essa variável, a API identifica o snapshot estático como tal. Com a variável configurada,
+erros de banco retornam HTTP 503; o navegador conserva o último cenário e explica a contingência.
+O branch principal não é alterado durante a homologação.

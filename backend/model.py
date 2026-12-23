@@ -23,7 +23,10 @@ def load_snapshot():
     prefix = "window.PLANNING_DATA = "
     if not raw.startswith(prefix) or not raw.endswith(";"):
         raise ValueError("Snapshot inválido")
-    d = json.loads(raw[len(prefix):-1])
+    return validate_snapshot(json.loads(raw[len(prefix):-1]))
+
+
+def validate_snapshot(d):
     if (
         d["source"] != "synthetic" or len(d["stages"]) != 3
         or len(d["arrivals"]) != 8 or d["snapshot"] != "10:00" or d["cutoff"] != "18:00"

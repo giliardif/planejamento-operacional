@@ -1,8 +1,1 @@
-{
-  "rewrites": [
-    {
-      "source": "/api/:path*",
-      "destination": "https://planejamento-operacional-api-preview.onrender.com/api/:path*"
-    }
-  ]
-}
+{"rewrites":[{"source":"/api/:path*","destination":"https://planejamento-operacional-neon-preview.onrender.com/api/:path*"},{"source":"/healthz","destination":"https://planejamento-operacional-neon-preview.onrender.com/healthz"}]}
