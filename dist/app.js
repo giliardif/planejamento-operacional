@@ -221,3 +221,21 @@ $('run-pipeline').addEventListener('click',async()=>{
     feedback.setAttribute('aria-busy','false');
   }
 });
+
+async function checkPipelineAvailability(){
+  const button=$('run-pipeline');button.disabled=true;
+  try {
+    const state=await window.PlanningAPI.pipelineStatus();
+    if(state.enabled===true&&state.source==='synthetic'){
+      button.disabled=false;
+    } else {
+      $('pipeline-feedback').dataset.state='warning';
+      put('pipeline-status','Prévia visual · execução do pipeline ainda não habilitada neste ambiente.');
+      button.title='A conexão de execução precisa ser habilitada no ambiente de teste.';
+    }
+  } catch(error){
+    $('pipeline-feedback').dataset.state='warning';
+    put('pipeline-status','Não foi possível verificar a disponibilidade do pipeline. Recarregue a página para tentar novamente.');
+  }
+}
+checkPipelineAvailability();
