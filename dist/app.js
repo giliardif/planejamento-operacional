@@ -1,20 +1,25 @@
 'use strict';
-const data=window.PLANNING_DATA;
+let data=window.PLANNING_DATA;
 const {simulate}=window.PlanningModel;
 const $=id=>document.getElementById(id);
 const fmt=n=>Number(n).toLocaleString('pt-BR');
 const pct=n=>n===null?'—':n.toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1})+'%';
 const sum=arr=>arr.reduce((s,n)=>s+n,0);
-const baseConfig={growth:0,efficiency:data.efficiency,people:data.stages.map(s=>s.people)};
-const baseline=simulate(data,baseConfig);
+let baseConfig={growth:0,efficiency:data.efficiency,people:data.stages.map(s=>s.people)};
+let baseline=simulate(data,baseConfig);
 let config={...baseConfig,people:[...baseConfig.people]}, current=baseline;
 const dateLabel=h=>String(h).padStart(2,'0')+':00';
 const put=(id,value)=>{$(id).textContent=value};
 const stageName=x=>x.name;
-function controls(){
+function staffControls(){
   $('staff-inputs').innerHTML=data.stages.map((s,i)=>'<div class="staff-row"><div><label for="staff-'+i+'">'+s.name+'</label><small>'+s.rate+' pedidos/pessoa/h · taxa nominal</small></div><div class="stepper"><button type="button" data-i="'+i+'" data-d="-1" aria-label="Reduzir '+s.name+'">−</button><input id="staff-'+i+'" aria-label="Colaboradores em '+s.name+'" type="number" min="0" max="200" step="1" value="'+s.people+'"><button type="button" data-i="'+i+'" data-d="1" aria-label="Aumentar '+s.name+'">+</button></div></div>').join('');
   document.querySelectorAll('.stepper button').forEach(el=>el.addEventListener('click',()=>{let i=+el.dataset.i;config.people[i]=Math.max(0,Math.min(200,config.people[i]+Number(el.dataset.d)));render()}));
   data.stages.forEach((s,i)=>{$('staff-'+i).addEventListener('change',e=>{const n=Number(e.target.value);config.people[i]=Number.isFinite(n)?Math.max(0,Math.min(200,Math.trunc(n))):config.people[i];render()})});
+  }
+function controls(){
+  staffControls();
+  $('date-select').addEventListener('change',e=>loadData(e.target.value));
+  $('reload-data').addEventListener('click',()=>loadData());
   for(const key of ['growth','efficiency']) $(key).addEventListener('input',e=>{config[key]=+e.target.value;render()});
   $('scenario-select').addEventListener('change',e=>{const values={base:[0,85],peak:[20,85],low:[0,75]};if(values[e.target.value])preset(...values[e.target.value])});
   $('reset').addEventListener('click',()=>preset(0,85));
@@ -60,6 +65,8 @@ function render(remote=null){
   const baseStaff=config.people.every((p,i)=>p===baseConfig.people[i]);
   $('scenario-select').value=isBase?'base':baseStaff&&config.growth===20&&config.efficiency===85?'peak':baseStaff&&config.growth===0&&config.efficiency===75?'low':'custom';
   put('filter-efficiency',config.efficiency+'%');
+  put('opening-backlog',fmt(data.initial_backlog)+' pedidos');
+  put('quality',fmt(data.quality.accepted)+' registros aceitos, '+fmt(data.quality.rejected)+' rejeitados');
   put('scenario-label',isBase?'Cenário base':'Cenário simulado');
   put('total',fmt(r.total));put('total-note',fmt(data.initial_backlog)+' saldo inicial + '+fmt(r.total-data.initial_backlog)+' entradas');
   put('capacity-total',fmt(capTotal));put('capacity-note',fmt(r.capacity)+' pedidos/h · limite teórico');
@@ -98,11 +105,76 @@ function exportCsv(){
   const a=document.createElement('a');a.href=url;a.download='planejamento-operacional-cenario.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 function showScreen(screen){
-  ['overview','simulator','hourly','method'].forEach(id=>$(id).hidden=id!==screen);
+  ['overview','simulator','hourly','history','method'].forEach(id=>$(id).hidden=id!==screen);
   document.querySelectorAll('.nav-link').forEach(a=>{
     const active=a.getAttribute('href')==='#'+screen;
     a.classList.toggle('active',active);
     if(active)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');
   });
 }
+const isoDate=d=>/^\d{4}-\d{2}-\d{2}$/.test(d);
+const brDate=d=>String(d).split('-').reverse().join('/');
+let dataRevision=0, historyRows=[], databaseMode='local';
+function validData(d){
+  const names=['Separação','Conferência','Expedição'];
+  return d && d.source==='synthetic' && isoDate(d.scenario_date) &&
+    typeof d.generated_at==='string' && Number.isFinite(Date.parse(d.generated_at)) &&
+    d.snapshot==='10:00' && d.cutoff==='18:00' && d.efficiency===85 &&
+    Array.isArray(d.arrivals) && d.arrivals.length===8 &&
+    [d.initial_backlog,...d.arrivals].every(n=>Number.isInteger(n)&&n>=0) &&
+    Array.isArray(d.stages) && d.stages.length===3 && d.stages.every((s,i)=>s.name===names[i] &&
+      Number.isInteger(s.people)&&s.people>=0&&s.people<=200&&Number.isInteger(s.rate)&&s.rate>0) &&
+    d.quality && d.quality.accepted===d.initial_backlog+sum(d.arrivals) &&
+    Number.isInteger(d.quality.rejected)&&d.quality.rejected>=0;
+}
+function setData(d){
+  window.PlanningAPI.cancel();
+  data=d;baseConfig={growth:0,efficiency:d.efficiency,people:d.stages.map(s=>s.people)};
+  baseline=simulate(d,baseConfig);config={...baseConfig,people:[...baseConfig.people]};
+  staffControls();render();
+  put('data-updated','Gerado em '+new Date(d.generated_at).toLocaleString('pt-BR',{timeZone:'America/Recife'}));
+}
+function historyTable(){
+  const body=$('history-rows');body.replaceChildren();
+  for(const day of historyRows){
+    const tr=document.createElement('tr');
+    const td=document.createElement('td'), btn=document.createElement('button');
+    btn.type='button';btn.className='history-date';btn.textContent=brDate(day.scenario_date);
+    btn.addEventListener('click',()=>{showScreen('overview');loadData(day.scenario_date)});
+    td.append(btn);tr.append(td);
+    for(const [key,val] of [['demand',fmt(day.demand)],['capacity',fmt(day.capacity)],['shipped',fmt(day.shipped)],['backlog',fmt(day.backlog)],['coverage',pct(day.coverage===null?null:Number(day.coverage))]]){
+      const cell=document.createElement('td');cell.textContent=val;
+      if(key==='backlog'&&day.backlog>0)cell.className='history-risk';tr.append(cell);
+    }
+    body.append(tr);
+  }
+  put('history-message',historyRows.length+' data(s) disponíveis · '+(databaseMode==='postgresql'?'Gold / PostgreSQL':'snapshot de demonstração'));
+}
+async function loadData(requested=null){
+  const id=++dataRevision;const selector=$('date-select');selector.disabled=true;
+  $('reload-data').disabled=true;put('data-status','Consultando histórico...');
+  try{
+    const h=await window.PlanningAPI.history();
+    if(id!==dataRevision)return;
+    if(h.source!=='synthetic'||!['postgresql','static'].includes(h.storage)||!Array.isArray(h.days)||!h.days.length||!h.days.every(x=>isoDate(x.scenario_date)&&x.source==='synthetic'&&['demand','capacity','shipped','backlog'].every(k=>Number.isInteger(x[k])&&x[k]>=0)&&x.demand===x.shipped+x.backlog))throw Error('Histórico inválido');
+    const d=await window.PlanningAPI.snapshot(requested);
+    if(id!==dataRevision)return;
+    if(!validData(d)||(requested&&d.scenario_date!==requested))throw Error('Snapshot inválido');
+    historyRows=h.days;databaseMode=h.storage;
+    selector.replaceChildren(...h.days.map(x=>new Option(brDate(x.scenario_date),x.scenario_date)));
+    if(!h.days.some(x=>x.scenario_date===d.scenario_date))selector.add(new Option(brDate(d.scenario_date),d.scenario_date));
+    selector.value=d.scenario_date;
+    setData(d);historyTable();
+    put('data-status',databaseMode==='postgresql'?'Gold / PostgreSQL · dados simulados':'Snapshot estático · dados simulados');
+  }catch(err){
+    if(id!==dataRevision)return;
+    selector.value=data.scenario_date;
+    put('data-status','Banco indisponível · mantendo cenário de '+brDate(data.scenario_date));
+    put('history-message','Não foi possível atualizar o histórico. Nenhuma data nova foi fabricada.');
+  }finally{
+    if(id===dataRevision){selector.disabled=historyRows.length===0;$('reload-data').disabled=false;}
+  }
+}
 controls();render();showScreen('overview');
+put('data-updated','Gerado em '+new Date(data.generated_at).toLocaleString('pt-BR',{timeZone:'America/Recife'}));
+loadData();

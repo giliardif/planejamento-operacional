@@ -14,7 +14,8 @@
       const localController=controller;
       const timeout=setTimeout(()=>localController.abort(),12000);
       try {
-        const response=await fetch('/api/v1/simulate',{method:'POST',
+        const dateQuery=snapshot.scenario_date?'?date='+encodeURIComponent(snapshot.scenario_date):'';
+        const response=await fetch('/api/v1/simulate'+dateQuery,{method:'POST',
           headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),
           signal:localController.signal,cache:'no-store'});
         if (!response.ok) throw Error('API indisponível');
@@ -33,5 +34,15 @@
       } finally {clearTimeout(timeout)}
     },220)
   }
-  root.PlanningAPI={update};
+  function cancel(){ revision++;clearTimeout(timer);if(controller)controller.abort(); }
+  async function get(path){
+    const ctl=new AbortController(), t=setTimeout(()=>ctl.abort(),45000);
+    try{
+      const response=await fetch(path,{signal:ctl.signal,cache:'no-store'});
+      if(!response.ok)throw Error('Dados indisponíveis');
+      return await response.json();
+    }finally{clearTimeout(t)}
+  }
+  root.PlanningAPI={update,cancel,history:()=>get('/api/v1/history'),
+    snapshot:date=>get('/api/v1/snapshot'+(date?'?date='+encodeURIComponent(date):''))};
 })(window);
