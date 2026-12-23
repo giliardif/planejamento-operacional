@@ -1,0 +1,38 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.0.0/schema.json",
+  "name": "expedicao",
+  "position": {
+    "x": 1040,
+    "y": 576,
+    "z": 11000,
+    "width": 220,
+    "height": 244,
+    "tabOrder": 11000
+  },
+  "visual": {
+    "visualType": "card",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_cenario"
+                    }
+                  },
+                  "Property": "Expedição prevista"
+                }
+              },
+              "queryRef": "dim_cenario.Expedição prevista",
+              "nativeQueryRef": "Expedição prevista"
+            }
+          ]
+        }
+      }
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

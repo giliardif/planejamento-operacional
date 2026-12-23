@@ -1,0 +1,444 @@
+{
+  "name": "PlanejamentoOperacional",
+  "compatibilityLevel": 1600,
+  "model": {
+    "name": "Model",
+    "culture": "pt-BR",
+    "defaultPowerBIDataSourceVersion": "powerBI_V3",
+    "tables": [
+      {
+        "name": "dim_cenario",
+        "lineageTag": "58c33df9-c20b-5a94-8c71-9cd10de908e1",
+        "columns": [
+          {
+            "name": "cenario_id",
+            "dataType": "string",
+            "sourceColumn": "cenario_id",
+            "summarizeBy": "none",
+            "lineageTag": "6eb68c44-f471-5d39-8909-9e2150704667"
+          },
+          {
+            "name": "cenario",
+            "dataType": "string",
+            "sourceColumn": "cenario",
+            "summarizeBy": "none",
+            "lineageTag": "e6290039-78cb-562b-8532-811159bf1767"
+          },
+          {
+            "name": "data",
+            "dataType": "dateTime",
+            "sourceColumn": "data",
+            "summarizeBy": "none",
+            "lineageTag": "bffb1671-3bf4-5292-888b-eb5a9842bec4",
+            "formatString": "dd/MM/yyyy"
+          },
+          {
+            "name": "origem",
+            "dataType": "string",
+            "sourceColumn": "origem",
+            "summarizeBy": "none",
+            "lineageTag": "a19b369a-07d7-5691-baca-f424fc853860"
+          },
+          {
+            "name": "variacao_entradas_pct",
+            "dataType": "int64",
+            "sourceColumn": "variacao_entradas_pct",
+            "summarizeBy": "none",
+            "lineageTag": "896efa8a-8525-54f7-9789-60e3ec815c61",
+            "formatString": "#,0"
+          },
+          {
+            "name": "eficiencia_pct",
+            "dataType": "int64",
+            "sourceColumn": "eficiencia_pct",
+            "summarizeBy": "none",
+            "lineageTag": "c9a7390d-2d6f-51bf-8b97-112211f2478c",
+            "formatString": "#,0"
+          },
+          {
+            "name": "saldo_inicial",
+            "dataType": "int64",
+            "sourceColumn": "saldo_inicial",
+            "summarizeBy": "none",
+            "lineageTag": "c9e32dda-b88c-51f7-8036-fb8b71595012",
+            "formatString": "#,0"
+          },
+          {
+            "name": "inicio",
+            "dataType": "string",
+            "sourceColumn": "inicio",
+            "summarizeBy": "none",
+            "lineageTag": "e973cda2-f5db-5db9-a0de-5415cfdd5703"
+          },
+          {
+            "name": "corte",
+            "dataType": "string",
+            "sourceColumn": "corte",
+            "summarizeBy": "none",
+            "lineageTag": "40a3ee9b-4dc9-534a-b0d9-da9d59c9539a"
+          },
+          {
+            "name": "taxa_minima_pedidos_h",
+            "dataType": "int64",
+            "sourceColumn": "taxa_minima_pedidos_h",
+            "summarizeBy": "none",
+            "lineageTag": "802f10c2-35d7-5504-8937-fca1b03e4f2d",
+            "formatString": "#,0"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "dim_cenario",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Fonte = #table(type table [cenario_id = text, cenario = text, data = date, origem = text, variacao_entradas_pct = Int64.Type, eficiencia_pct = Int64.Type, saldo_inicial = Int64.Type, inicio = text, corte = text, taxa_minima_pedidos_h = Int64.Type], {",
+                "    {\"BASE\", \"Base — equipe atual\", #date(2026, 12, 22), \"SIMULADO\", 0, 85, 240, \"10:00\", \"18:00\", 405},\n    {\"BASE_DIM\", \"Base — equipe dimensionada\", #date(2026, 12, 22), \"SIMULADO\", 0, 85, 240, \"10:00\", \"18:00\", 405},\n    {\"PICO20\", \"Pico +20% — equipe atual\", #date(2026, 12, 22), \"SIMULADO\", 20, 85, 240, \"10:00\", \"18:00\", 480},\n    {\"PICO20_DIM\", \"Pico +20% — equipe dimensionada\", #date(2026, 12, 22), \"SIMULADO\", 20, 85, 240, \"10:00\", \"18:00\", 480}",
+                "    })",
+                "in",
+                "    Fonte"
+              ]
+            }
+          }
+        ],
+        "measures": [
+          {
+            "name": "Cenário exibido",
+            "expression": "VAR C = SELECTEDVALUE(dim_cenario[cenario_id], \"BASE\")\nRETURN CALCULATE(SELECTEDVALUE(dim_cenario[cenario]), REMOVEFILTERS(dim_cenario), dim_cenario[cenario_id] = C)",
+            "formatString": "",
+            "lineageTag": "f87beeab-8ea7-59c7-9dee-b2dc50c5780c"
+          },
+          {
+            "name": "Demanda total",
+            "expression": "VAR C = SELECTEDVALUE(dim_cenario[cenario_id], \"BASE\")\nRETURN CALCULATE(SUM(dim_cenario[saldo_inicial]) + SUM(fato_hora[entradas]), REMOVEFILTERS(fato_hora), REMOVEFILTERS(dim_cenario), dim_cenario[cenario_id] = C)",
+            "formatString": "#,0",
+            "lineageTag": "f1dc00b9-94f5-598c-b440-5f3d218d83cb"
+          },
+          {
+            "name": "Expedição prevista",
+            "expression": "VAR C = SELECTEDVALUE(dim_cenario[cenario_id], \"BASE\")\nRETURN CALCULATE(SUM(fato_hora[expedidos_projetados]), REMOVEFILTERS(fato_hora), REMOVEFILTERS(dim_cenario), dim_cenario[cenario_id] = C)",
+            "formatString": "#,0",
+            "lineageTag": "919b4df3-41c7-5fe8-b64f-b951e67fd916"
+          },
+          {
+            "name": "Capacidade do turno",
+            "expression": "VAR C = SELECTEDVALUE(dim_cenario[cenario_id], \"BASE\")\nRETURN CALCULATE(SUM(fato_hora[capacidade_pedidos]), REMOVEFILTERS(fato_hora), REMOVEFILTERS(dim_cenario), dim_cenario[cenario_id] = C)",
+            "formatString": "#,0",
+            "lineageTag": "5ffee1e6-fa60-5890-97ed-d0ada6f60b9c"
+          },
+          {
+            "name": "Pendência no corte",
+            "expression": "[Demanda total] - [Expedição prevista]",
+            "formatString": "#,0",
+            "lineageTag": "ca89e3bc-22ad-52e8-89ec-a06dbe071cc5"
+          },
+          {
+            "name": "Atendimento previsto",
+            "expression": "DIVIDE([Expedição prevista], [Demanda total])",
+            "formatString": "0.0%",
+            "lineageTag": "1a6e63f9-fb56-5bfa-b876-581664ea33d1"
+          },
+          {
+            "name": "Equipe total",
+            "expression": "VAR C = SELECTEDVALUE(dim_cenario[cenario_id], \"BASE\")\nRETURN CALCULATE(SUM(fato_equipe[equipe]), REMOVEFILTERS(dim_cenario), dim_cenario[cenario_id] = C)",
+            "formatString": "#,0",
+            "lineageTag": "e9f2c1c0-1e0a-5239-bc66-6353cfd0146e"
+          },
+          {
+            "name": "Equipe mínima",
+            "expression": "VAR C = SELECTEDVALUE(dim_cenario[cenario_id], \"BASE\")\nRETURN CALCULATE(SUM(fato_equipe[equipe_minima]), REMOVEFILTERS(dim_cenario), dim_cenario[cenario_id] = C)",
+            "formatString": "#,0",
+            "lineageTag": "39524a0d-74aa-59bb-9685-188193e01490"
+          },
+          {
+            "name": "Reforço necessário",
+            "expression": "VAR C = SELECTEDVALUE(dim_cenario[cenario_id], \"BASE\")\nRETURN CALCULATE(SUM(fato_equipe[reforco_necessario]), REMOVEFILTERS(dim_cenario), dim_cenario[cenario_id] = C)",
+            "formatString": "#,0",
+            "lineageTag": "c5f30615-62f7-51ce-90c3-6f2f46146b2d"
+          },
+          {
+            "name": "Entradas por hora",
+            "expression": "VAR C = SELECTEDVALUE(dim_cenario[cenario_id], \"BASE\")\nRETURN CALCULATE(SUM(fato_hora[entradas]), REMOVEFILTERS(dim_cenario), dim_cenario[cenario_id] = C)",
+            "formatString": "#,0",
+            "lineageTag": "3cf4a893-74f1-5d60-a716-48f315c5421a"
+          },
+          {
+            "name": "Capacidade por hora",
+            "expression": "VAR C = SELECTEDVALUE(dim_cenario[cenario_id], \"BASE\")\nRETURN CALCULATE(SUM(fato_hora[capacidade_pedidos]), REMOVEFILTERS(dim_cenario), dim_cenario[cenario_id] = C)",
+            "formatString": "#,0",
+            "lineageTag": "da68f8e1-4215-592c-b569-b4d709f75254"
+          },
+          {
+            "name": "Saldo por hora",
+            "expression": "VAR C = SELECTEDVALUE(dim_cenario[cenario_id], \"BASE\")\nRETURN CALCULATE(SUM(fato_hora[saldo_fechamento]), REMOVEFILTERS(dim_cenario), dim_cenario[cenario_id] = C)",
+            "formatString": "#,0",
+            "lineageTag": "ebfa3ffd-1ec1-5bdd-9029-c66f9cd4ee2e"
+          },
+          {
+            "name": "Capacidade da etapa",
+            "expression": "VAR C = SELECTEDVALUE(dim_cenario[cenario_id], \"BASE\")\nRETURN CALCULATE(SUM(fato_equipe[capacidade_efetiva_pedidos_h]), REMOVEFILTERS(dim_cenario), dim_cenario[cenario_id] = C)",
+            "formatString": "#,0",
+            "lineageTag": "0247a5f2-a5d8-50cb-9e59-360a0bf6211b"
+          }
+        ]
+      },
+      {
+        "name": "dim_etapa",
+        "lineageTag": "0dd91762-b614-5746-b5f6-1ab18771ce80",
+        "columns": [
+          {
+            "name": "etapa_id",
+            "dataType": "int64",
+            "sourceColumn": "etapa_id",
+            "summarizeBy": "none",
+            "lineageTag": "f2fbf4c1-adce-560c-ad8a-798981f0028c",
+            "formatString": "#,0"
+          },
+          {
+            "name": "etapa",
+            "dataType": "string",
+            "sourceColumn": "etapa",
+            "summarizeBy": "none",
+            "lineageTag": "279389d3-0340-5fc7-80bb-1bde4e39010f",
+            "sortByColumn": "etapa_id"
+          },
+          {
+            "name": "taxa_nominal_pedidos_h_pessoa",
+            "dataType": "int64",
+            "sourceColumn": "taxa_nominal_pedidos_h_pessoa",
+            "summarizeBy": "none",
+            "lineageTag": "4de24ce6-7e57-5e84-abbb-fce7ebc23189",
+            "formatString": "#,0"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "dim_etapa",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Fonte = #table(type table [etapa_id = Int64.Type, etapa = text, taxa_nominal_pedidos_h_pessoa = Int64.Type], {",
+                "    {1, \"Separação\", 32},\n    {2, \"Conferência\", 65},\n    {3, \"Expedição\", 90}",
+                "    })",
+                "in",
+                "    Fonte"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "fato_hora",
+        "lineageTag": "9255c52c-861c-5bb0-b851-47b731d81e03",
+        "columns": [
+          {
+            "name": "cenario_id",
+            "dataType": "string",
+            "sourceColumn": "cenario_id",
+            "summarizeBy": "none",
+            "lineageTag": "26098c4f-1f50-5052-80c5-f121f0499f7f"
+          },
+          {
+            "name": "hora_indice",
+            "dataType": "int64",
+            "sourceColumn": "hora_indice",
+            "summarizeBy": "none",
+            "lineageTag": "9a06de9c-c063-5cba-bbeb-b3fde3327b06",
+            "formatString": "#,0"
+          },
+          {
+            "name": "hora_inicio",
+            "dataType": "string",
+            "sourceColumn": "hora_inicio",
+            "summarizeBy": "none",
+            "lineageTag": "f9e3dde9-fed2-5e66-bb74-34cdf27dc11d",
+            "sortByColumn": "hora_indice"
+          },
+          {
+            "name": "hora_fim",
+            "dataType": "string",
+            "sourceColumn": "hora_fim",
+            "summarizeBy": "none",
+            "lineageTag": "89e300f9-549f-5051-90f7-32ec3f64e47b",
+            "sortByColumn": "hora_indice"
+          },
+          {
+            "name": "saldo_abertura",
+            "dataType": "int64",
+            "sourceColumn": "saldo_abertura",
+            "summarizeBy": "none",
+            "lineageTag": "ed11aa67-7c2e-54d5-b0e7-64aba0561f39",
+            "formatString": "#,0"
+          },
+          {
+            "name": "entradas",
+            "dataType": "int64",
+            "sourceColumn": "entradas",
+            "summarizeBy": "none",
+            "lineageTag": "11dc4f15-ef71-5113-b804-4a676ac2658b",
+            "formatString": "#,0"
+          },
+          {
+            "name": "disponiveis",
+            "dataType": "int64",
+            "sourceColumn": "disponiveis",
+            "summarizeBy": "none",
+            "lineageTag": "5e017d13-c3ee-5970-a2ff-a58dbeadb446",
+            "formatString": "#,0"
+          },
+          {
+            "name": "capacidade_pedidos",
+            "dataType": "int64",
+            "sourceColumn": "capacidade_pedidos",
+            "summarizeBy": "none",
+            "lineageTag": "deb4b01c-395e-53de-ad31-9b93f6e8618c",
+            "formatString": "#,0"
+          },
+          {
+            "name": "expedidos_projetados",
+            "dataType": "int64",
+            "sourceColumn": "expedidos_projetados",
+            "summarizeBy": "none",
+            "lineageTag": "3e2dfd7a-702e-5c82-a0a7-61ec1c1ff22b",
+            "formatString": "#,0"
+          },
+          {
+            "name": "saldo_fechamento",
+            "dataType": "int64",
+            "sourceColumn": "saldo_fechamento",
+            "summarizeBy": "none",
+            "lineageTag": "a2815493-2208-5b1c-9b72-ded51e03c55b",
+            "formatString": "#,0"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "fato_hora",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Fonte = #table(type table [cenario_id = text, hora_indice = Int64.Type, hora_inicio = text, hora_fim = text, saldo_abertura = Int64.Type, entradas = Int64.Type, disponiveis = Int64.Type, capacidade_pedidos = Int64.Type, expedidos_projetados = Int64.Type, saldo_fechamento = Int64.Type], {",
+                "    {\"BASE\", 10, \"10:00\", \"11:00\", 240, 260, 500, 306, 306, 194},\n    {\"BASE\", 11, \"11:00\", \"12:00\", 194, 360, 554, 306, 306, 248},\n    {\"BASE\", 12, \"12:00\", \"13:00\", 248, 480, 728, 306, 306, 422},\n    {\"BASE\", 13, \"13:00\", \"14:00\", 422, 530, 952, 306, 306, 646},\n    {\"BASE\", 14, \"14:00\", \"15:00\", 646, 500, 1146, 306, 306, 840},\n    {\"BASE\", 15, \"15:00\", \"16:00\", 840, 390, 1230, 306, 306, 924},\n    {\"BASE\", 16, \"16:00\", \"17:00\", 924, 280, 1204, 306, 306, 898},\n    {\"BASE\", 17, \"17:00\", \"18:00\", 898, 200, 1098, 306, 306, 792},\n    {\"BASE_DIM\", 10, \"10:00\", \"11:00\", 240, 260, 500, 408, 408, 92},\n    {\"BASE_DIM\", 11, \"11:00\", \"12:00\", 92, 360, 452, 408, 408, 44},\n    {\"BASE_DIM\", 12, \"12:00\", \"13:00\", 44, 480, 524, 408, 408, 116},\n    {\"BASE_DIM\", 13, \"13:00\", \"14:00\", 116, 530, 646, 408, 408, 238},\n    {\"BASE_DIM\", 14, \"14:00\", \"15:00\", 238, 500, 738, 408, 408, 330},\n    {\"BASE_DIM\", 15, \"15:00\", \"16:00\", 330, 390, 720, 408, 408, 312},\n    {\"BASE_DIM\", 16, \"16:00\", \"17:00\", 312, 280, 592, 408, 408, 184},\n    {\"BASE_DIM\", 17, \"17:00\", \"18:00\", 184, 200, 384, 408, 384, 0},\n    {\"PICO20\", 10, \"10:00\", \"11:00\", 240, 312, 552, 306, 306, 246},\n    {\"PICO20\", 11, \"11:00\", \"12:00\", 246, 432, 678, 306, 306, 372},\n    {\"PICO20\", 12, \"12:00\", \"13:00\", 372, 576, 948, 306, 306, 642},\n    {\"PICO20\", 13, \"13:00\", \"14:00\", 642, 636, 1278, 306, 306, 972},\n    {\"PICO20\", 14, \"14:00\", \"15:00\", 972, 600, 1572, 306, 306, 1266},\n    {\"PICO20\", 15, \"15:00\", \"16:00\", 1266, 468, 1734, 306, 306, 1428},\n    {\"PICO20\", 16, \"16:00\", \"17:00\", 1428, 336, 1764, 306, 306, 1458},\n    {\"PICO20\", 17, \"17:00\", \"18:00\", 1458, 240, 1698, 306, 306, 1392},\n    {\"PICO20_DIM\", 10, \"10:00\", \"11:00\", 240, 312, 552, 489, 489, 63},\n    {\"PICO20_DIM\", 11, \"11:00\", \"12:00\", 63, 432, 495, 489, 489, 6},\n    {\"PICO20_DIM\", 12, \"12:00\", \"13:00\", 6, 576, 582, 489, 489, 93},\n    {\"PICO20_DIM\", 13, \"13:00\", \"14:00\", 93, 636, 729, 489, 489, 240},\n    {\"PICO20_DIM\", 14, \"14:00\", \"15:00\", 240, 600, 840, 489, 489, 351},\n    {\"PICO20_DIM\", 15, \"15:00\", \"16:00\", 351, 468, 819, 489, 489, 330},\n    {\"PICO20_DIM\", 16, \"16:00\", \"17:00\", 330, 336, 666, 489, 489, 177},\n    {\"PICO20_DIM\", 17, \"17:00\", \"18:00\", 177, 240, 417, 489, 417, 0}",
+                "    })",
+                "in",
+                "    Fonte"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "fato_equipe",
+        "lineageTag": "e914711e-d67e-5d11-b128-1679f4fdefe4",
+        "columns": [
+          {
+            "name": "cenario_id",
+            "dataType": "string",
+            "sourceColumn": "cenario_id",
+            "summarizeBy": "none",
+            "lineageTag": "211fcdd7-a69a-5c8d-8709-c8f211ec509d"
+          },
+          {
+            "name": "etapa_id",
+            "dataType": "int64",
+            "sourceColumn": "etapa_id",
+            "summarizeBy": "none",
+            "lineageTag": "434f8df1-b60e-5115-9e9e-63afc12600f5",
+            "formatString": "#,0"
+          },
+          {
+            "name": "equipe",
+            "dataType": "int64",
+            "sourceColumn": "equipe",
+            "summarizeBy": "none",
+            "lineageTag": "1ce01835-d891-5a42-816b-e5dfb854e5c8",
+            "formatString": "#,0"
+          },
+          {
+            "name": "capacidade_efetiva_pedidos_h",
+            "dataType": "int64",
+            "sourceColumn": "capacidade_efetiva_pedidos_h",
+            "summarizeBy": "none",
+            "lineageTag": "e7d8bd7c-723d-546a-a7a2-2acb06e2725b",
+            "formatString": "#,0"
+          },
+          {
+            "name": "equipe_minima",
+            "dataType": "int64",
+            "sourceColumn": "equipe_minima",
+            "summarizeBy": "none",
+            "lineageTag": "1d180eeb-9c00-54c5-a3ac-c3ddbf602eff",
+            "formatString": "#,0"
+          },
+          {
+            "name": "reforco_necessario",
+            "dataType": "int64",
+            "sourceColumn": "reforco_necessario",
+            "summarizeBy": "none",
+            "lineageTag": "3e4cd2e2-179b-5588-9852-210a764e7297",
+            "formatString": "#,0"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "fato_equipe",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Fonte = #table(type table [cenario_id = text, etapa_id = Int64.Type, equipe = Int64.Type, capacidade_efetiva_pedidos_h = Int64.Type, equipe_minima = Int64.Type, reforco_necessario = Int64.Type], {",
+                "    {\"BASE\", 1, 12, 326, 15, 3},\n    {\"BASE\", 2, 6, 331, 8, 2},\n    {\"BASE\", 3, 4, 306, 6, 2},\n    {\"BASE_DIM\", 1, 15, 408, 15, 0},\n    {\"BASE_DIM\", 2, 8, 442, 8, 0},\n    {\"BASE_DIM\", 3, 6, 459, 6, 0},\n    {\"PICO20\", 1, 12, 326, 18, 6},\n    {\"PICO20\", 2, 6, 331, 9, 3},\n    {\"PICO20\", 3, 4, 306, 7, 3},\n    {\"PICO20_DIM\", 1, 18, 489, 18, 0},\n    {\"PICO20_DIM\", 2, 9, 497, 9, 0},\n    {\"PICO20_DIM\", 3, 7, 535, 7, 0}",
+                "    })",
+                "in",
+                "    Fonte"
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "relationships": [
+      {
+        "name": "b5733a35-e42b-50e9-af5e-6a8cb4f43709",
+        "fromTable": "fato_hora",
+        "fromColumn": "cenario_id",
+        "toTable": "dim_cenario",
+        "toColumn": "cenario_id",
+        "crossFilteringBehavior": "oneDirection"
+      },
+      {
+        "name": "64aa209f-322e-5202-b110-d1a345b7b930",
+        "fromTable": "fato_equipe",
+        "fromColumn": "cenario_id",
+        "toTable": "dim_cenario",
+        "toColumn": "cenario_id",
+        "crossFilteringBehavior": "oneDirection"
+      },
+      {
+        "name": "6ba6fa23-433c-56f8-812b-8856c2aa025b",
+        "fromTable": "fato_equipe",
+        "fromColumn": "etapa_id",
+        "toTable": "dim_etapa",
+        "toColumn": "etapa_id",
+        "crossFilteringBehavior": "oneDirection"
+      }
+    ],
+    "annotations": [
+      {
+        "name": "PBI_QueryOrder",
+        "value": "[\"dim_cenario\", \"dim_etapa\", \"fato_hora\", \"fato_equipe\"]"
+      },
+      {
+        "name": "PBI_ProTooling",
+        "value": "[\"DevMode\"]"
+      }
+    ]
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.0.0/schema.json",
+  "name": "kpi1",
+  "position": {
+    "x": 272,
+    "y": 145,
+    "z": 3000,
+    "width": 232,
+    "height": 115,
+    "tabOrder": 3000
+  },
+  "visual": {
+    "visualType": "card",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_cenario"
+                    }
+                  },
+                  "Property": "Capacidade do turno"
+                }
+              },
+              "queryRef": "dim_cenario.Capacidade do turno",
+              "nativeQueryRef": "Capacidade do turno"
+            }
+          ]
+        }
+      }
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

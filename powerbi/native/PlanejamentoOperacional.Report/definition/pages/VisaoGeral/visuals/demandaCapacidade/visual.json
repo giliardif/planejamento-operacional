@@ -1,0 +1,92 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.0.0/schema.json",
+  "name": "demandaCapacidade",
+  "position": {
+    "x": 20,
+    "y": 278,
+    "z": 7000,
+    "width": 760,
+    "height": 280,
+    "tabOrder": 7000
+  },
+  "visual": {
+    "visualType": "clusteredColumnChart",
+    "query": {
+      "queryState": {
+        "Category": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fato_hora"
+                    }
+                  },
+                  "Property": "hora_inicio"
+                }
+              },
+              "queryRef": "fato_hora.hora_inicio",
+              "nativeQueryRef": "hora_inicio"
+            }
+          ]
+        },
+        "Y": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_cenario"
+                    }
+                  },
+                  "Property": "Entradas por hora"
+                }
+              },
+              "queryRef": "dim_cenario.Entradas por hora",
+              "nativeQueryRef": "Entradas por hora"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_cenario"
+                    }
+                  },
+                  "Property": "Capacidade por hora"
+                }
+              },
+              "queryRef": "dim_cenario.Capacidade por hora",
+              "nativeQueryRef": "Capacidade por hora"
+            }
+          ]
+        }
+      }
+    },
+    "drillFilterOtherVisuals": true,
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Demanda × capacidade por hora'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,5 @@
+﻿cenario_id,cenario,data,origem,variacao_entradas_pct,eficiencia_pct,saldo_inicial,inicio,corte,taxa_minima_pedidos_h
+"BASE","Base — equipe atual","2026-12-22","SIMULADO","0","85","240","10:00","18:00","405"
+"BASE_DIM","Base — equipe dimensionada","2026-12-22","SIMULADO","0","85","240","10:00","18:00","405"
+"PICO20","Pico +20% — equipe atual","2026-12-22","SIMULADO","20","85","240","10:00","18:00","480"
+"PICO20_DIM","Pico +20% — equipe dimensionada","2026-12-22","SIMULADO","20","85","240","10:00","18:00","480"
