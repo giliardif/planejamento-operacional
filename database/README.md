@@ -1,6 +1,6 @@
 # Banco e processamento diário — Planejamento Operacional
 
-PostgreSQL dedicado no Neon para o histórico de cenários consumido pela API no Render e pelo painel na Vercel. Os dados são simulados, com rastreabilidade das camadas e das execuções.
+O banco no Neon guarda os pedidos simulados e os cenários diários consultados pela API. A separação em camadas permite conferir a entrada original, o tratamento dos registros e os indicadores que chegam ao painel.
 
 ## Camadas persistidas
 
@@ -32,7 +32,7 @@ FROM generate_series(
 
 ## Agendamento diário
 
-A configuração documentada usa:
+Parâmetros do agendamento:
 
 | Item | Valor |
 | --- | --- |
@@ -43,13 +43,13 @@ A configuração documentada usa:
 | Rota da função | `POST /cron` |
 | Conexão privada de processamento | `PLANNING_ETL_URL` |
 
-O cron e o trigger são configurados no serviço; versionar esses arquivos não cria nem ativa o agendamento por si só. Confirme configuração e execuções no ambiente.
+O cron e o trigger são configurados no serviço Neon. Depois da implantação, confira o horário e os registros de execução para confirmar que a carga está sendo acionada.
 
 A função recebe a invocação agendada e chama `planning_control.run_daily(date, invocation_id)`. Essa rotina verifica as sete datas terminando na data agendada, insere apenas as ausentes e registra a ocorrência em `scheduler_log`. Invocações repetidas com o mesmo identificador retornam a contagem registrada. Falhas anteriores a essa janela exigem carga de recuperação específica.
 
-A rota depende da autenticação e proteção do proxy Neon, além de validar identificador e conteúdo da invocação. Preserve essa proteção na implantação.
+A rota usa a autenticação do proxy Neon e valida o identificador e o conteúdo da invocação. Essa proteção precisa estar ativa na implantação.
 
-**O processamento agendado atual ocorre em Neon Functions e SQL no PostgreSQL.** A API Render consulta os dados. O pipeline Python da raiz gera arquivos locais e não é o executor desse agendamento. O painel não possui botão de executar pipeline; Atualizar dados apenas consulta o resultado persistido.
+A Neon Function aciona o processamento SQL, e a API no Render consulta os resultados Gold. O pipeline Python da raiz gera a base local. No painel, Atualizar dados refaz a consulta aos resultados já gravados.
 
 ## Credenciais e acesso
 
@@ -57,11 +57,11 @@ A rota depende da autenticação e proteção do proxy Neon, além de validar id
 - `PLANNING_DATABASE_URL`: segredo do backend Render, com perfil SELECT nos objetos Gold usados pela API.
 - Conta de leitura para BI: acesso somente aos objetos Gold necessários.
 
-As funções SQL usam `SECURITY INVOKER` e revogam execução de `PUBLIC`. Criar as migrations não concede automaticamente os acessos aos perfis dedicados: configure e valide os privilégios com a conta proprietária. Não use a conexão de processamento no navegador nem versione credenciais.
+As funções SQL usam `SECURITY INVOKER` e revogam execução de `PUBLIC`. Depois de aplicar as migrations, configure e valide os privilégios dos perfis dedicados com a conta proprietária. As conexões ficam nas variáveis privadas de cada serviço.
 
 ## Verificação operacional
 
-Confira a data mais recente e as últimas contagens com uma conta autorizada:
+Para conferir a última data carregada e as contagens das execuções:
 
 ```sql
 SELECT max(scenario_date) AS latest_scenario
@@ -92,12 +92,12 @@ FROM planning_control.runs
 WHERE bronze_rows <> silver_rows + rejected_rows;
 ```
 
-Ambas as consultas devem retornar zero linhas; essas igualdades também são protegidas por constraints.
+O resultado esperado é zero linhas nas duas consultas. As tabelas também têm constraints para garantir essas igualdades.
 
 ## Histórico e Power BI
 
 A API retorna as 90 datas mais recentes disponíveis, sem apagar as anteriores. O histórico mostra o cenário base de cada dia; simulações não escrevem no banco.
 
-O Power BI pode consultar `planning_gold.daily_history` e `planning_gold.hourly_demand` com conta de leitura. A capacidade diária no histórico é a capacidade por hora multiplicada pelos oito intervalos; demanda e expedição são volumes em pedidos. O PBIP citado em versões anteriores não faz parte deste repositório, e sua migração para Neon não está concluída nesta documentação.
+O Power BI pode consultar `planning_gold.daily_history` e `planning_gold.hourly_demand` com conta de leitura. A capacidade diária no histórico é a capacidade por hora multiplicada pelos oito intervalos; demanda e expedição são volumes em pedidos. A conexão de um relatório Power BI deve ser configurada separadamente; este repositório não inclui um arquivo PBIP.
 
 Monitore armazenamento, processamento e logs no Neon. O limite de consulta de 90 datas não limita o crescimento das tabelas Bronze e Silver.

@@ -1,6 +1,6 @@
 # API — Planejamento Operacional
 
-API FastAPI usada pelo painel publicado na Vercel para consultar o histórico Gold no Neon e calcular cenários de capacidade. A API não executa o pipeline nem grava alterações da simulação no banco.
+A API consulta os cenários Gold no Neon e calcula os resultados usados pelo painel. As simulações são feitas em memória; o histórico permanece com os dados do cenário base.
 
 ## Executar localmente
 
@@ -19,7 +19,7 @@ Painel em http://127.0.0.1:8000/ e documentação OpenAPI em http://127.0.0.1:80
 | Com `PLANNING_DATABASE_URL` | Lê Gold no PostgreSQL; histórico identificado como `postgresql`. |
 | Banco configurado e indisponível | Retorna HTTP 503, sem substituir silenciosamente a consulta por dados estáticos. |
 
-Guarde a conexão em variável privada, com perfil SELECT nos objetos Gold necessários. Não coloque credenciais no frontend, no GitHub ou na documentação. As transações de consulta são somente leitura, com limites de conexão e execução.
+Configure a conexão em variável privada do backend, com uma conta que tenha SELECT nos objetos Gold necessários. As consultas usam transações somente leitura e limites de tempo para conexão e execução.
 
 ## Endpoints
 
@@ -41,11 +41,11 @@ Corpo JSON de simulação:
 
 `growth` aceita inteiros de -50 a 100; `efficiency`, de 50 a 100. `people` exige três inteiros de 0 a 200, na ordem separação, conferência e expedição. Campos extras e valores incompatíveis retornam HTTP 422. O crescimento afeta as novas entradas e preserva o saldo inicial.
 
-Os endpoints de dados e simulação enviam `Cache-Control: no-store`. `/healthz` consulta o snapshot; HTTP 200 confirma a leitura usada naquela requisição, sem comprovar a execução do agendamento diário. O identificador de versão no código ainda é `2.0.0-preview`.
+Os endpoints de dados e simulação enviam `Cache-Control: no-store`. O health check também consulta o snapshot: uma resposta HTTP 200 indica que essa leitura funcionou. Para acompanhar a carga diária, consulte os registros de execução no banco.
 
 ## Integração com o painel
 
-A Vercel encaminha `/api/*` e `/healthz` ao Render conforme [dist/vercel.json](../dist/vercel.json). O serviço configurado é [planejamento-operacional-neon-preview](https://planejamento-operacional-neon-preview.onrender.com); o nome contém `preview`, mas é o destino da integração publicada.
+A Vercel encaminha `/api/*` e `/healthz` ao Render conforme [dist/vercel.json](../dist/vercel.json). O serviço configurado é [planejamento-operacional-neon-preview](https://planejamento-operacional-neon-preview.onrender.com), usado pela integração publicada.
 
 O navegador calcula localmente e consulta a API para confirmar o resultado. Valida origem, snapshot e configuração e descarta respostas antigas ou incompatíveis. Em caso de falha, mantém o cálculo local com indicação visível. A atualização de dados preserva o último cenário carregado quando não consegue consultar o histórico ou o snapshot.
 
@@ -53,7 +53,7 @@ Selecionar uma data redefine o simulador para a configuração base daquela data
 
 ## Render
 
-Configuração de referência, com comandos executados na raiz:
+Os comandos do serviço são executados na raiz do repositório:
 
 - Build: `pip install -r backend/requirements.txt`
 - Start: `uvicorn backend.main:app --host 0.0.0.0 --port $PORT`
@@ -70,4 +70,4 @@ python -m pip install httpx
 python -m unittest backend.test_api backend.test_history -v
 ```
 
-Execute na raiz, com Node.js disponível e sem `PLANNING_DATABASE_URL`, usando o snapshot versionado de referência. A suíte verifica 1.364 pares de resultados Python × JavaScript, parâmetros inválidos, endpoints, propagação da data e HTTP 503 em falhas simuladas do banco. As consultas PostgreSQL são simuladas nos testes de histórico; verificar conexão, permissões e disponibilidade requer o ambiente integrado.
+Execute na raiz, com Node.js disponível e sem `PLANNING_DATABASE_URL`, usando o snapshot versionado de referência. Os testes comparam 1.364 resultados dos motores Python e JavaScript e verificam parâmetros inválidos, endpoints, seleção de data e retorno HTTP 503 em falhas do banco. Os testes de histórico usam consultas simuladas. A conexão e as permissões do PostgreSQL devem ser conferidas no ambiente integrado.

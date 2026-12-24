@@ -1,111 +1,103 @@
-# Planejamento Operacional — Capacidade e Produtividade
+# Planejamento Operacional
 
-Solução de **Giliardi Freitas** para apoiar o planejamento de centros de distribuição: comparar demanda e capacidade, identificar gargalos e estimar o reforço de equipe até o corte operacional.
+Capacidade e produtividade em centros de distribuição.
 
-**[Abrir painel](https://planejamento-operacional-nu.vercel.app/)** · [Código no GitHub](https://github.com/giliardif/planejamento-operacional)
+Uma operação pode ter equipe suficiente no total e ainda acumular pedidos na expedição. O horário de chegada da demanda e a distribuição das pessoas entre os processos fazem diferença no resultado.
 
-A demonstração usa dados simulados. A aplicação em uma operação real envolve conectar as fontes da empresa, ajustar produtividade, eficiência e regras de corte e validar as projeções com os resultados operacionais.
+Este projeto permite analisar esse cenário: compara a demanda com a capacidade de separação, conferência e expedição, acompanha a fila por hora e calcula o reforço de equipe necessário para atender o corte das 18h.
 
-## Recursos atuais
+[Acessar o painel](https://planejamento-operacional-nu.vercel.app/)
 
-- Visão geral com demanda, capacidade, atendimento previsto, pendência no corte e equipe alocada.
-- Simulador com variação das novas entradas, eficiência e equipe por processo.
-- Comparação entre cenário base e simulado, com aplicação do reforço sugerido.
-- Detalhamento por hora e exportação CSV do cenário exibido.
-- Histórico das 90 datas mais recentes disponíveis no Gold e seleção da data a simular.
-- Guia do projeto no próprio painel e menu lateral que pode ser recolhido.
+## O que dá para analisar
 
-**Atualizar dados** consulta novamente a API e o banco. O painel permanece sem botão de executar pipeline. Simular, aplicar equipe ou exportar CSV não altera o histórico persistido.
+No painel, é possível escolher uma data, identificar o processo que limita a operação e testar mudanças de demanda, eficiência e equipe. O cenário base pode ser comparado com a simulação antes de aplicar o reforço sugerido.
 
-## Arquitetura atual
+A visão por hora mostra quando a fila se forma e quanto permanece no fim do turno. O histórico reúne as 90 datas mais recentes disponíveis, e o cenário selecionado pode ser exportado em CSV. O guia dentro do painel explica os indicadores e o uso dos controles.
 
-| Componente | Responsabilidade |
+Os dados da demonstração são simulados. Para aplicar a solução em uma operação real, é necessário conectar as fontes da empresa e calibrar produtividade, eficiência e regras de corte com os resultados observados.
+
+## Arquitetura
+
+| Serviço | Uso no projeto |
 | --- | --- |
-| GitHub | Versionar código, documentação e configurações de publicação. |
-| Neon Function `dailyetl` | Receber o agendamento e chamar o processamento SQL no banco. |
-| Neon PostgreSQL | Processar e persistir Bronze, Silver, Gold e registros de execução. |
-| Render / FastAPI | Consultar Gold e calcular cenários, sem gravar no histórico. |
-| Vercel | Servir o painel HTML/CSS/JavaScript e encaminhar `/api/*` à API. |
+| GitHub | Código, documentação e histórico de alterações. |
+| Vercel | Painel em HTML, CSS e JavaScript e encaminhamento das chamadas à API. |
+| Render | API em FastAPI para consultar os dados e calcular os cenários. |
+| Neon PostgreSQL | Armazenamento das camadas Bronze, Silver e Gold e processamento das cargas. |
+| Neon Functions | Acionamento da carga diária por agendamento. |
 
-```mermaid
-flowchart TD
-  S["Agendamento diário"] --> F["Neon Function: dailyetl"]
-  F --> B["Neon: Bronze"]
-  B --> V["Neon: Silver"]
-  V --> G["Neon: Gold"]
-  G --> A["Render: API FastAPI"]
-  A --> P["Vercel: painel"]
-```
+A carga diária chama uma função SQL no Neon. Os pedidos passam pela validação e deduplicação antes de compor os indicadores Gold. A API no Render lê essa camada, e o painel consulta a API.
 
-As setas representam o fluxo dos dados; o painel consulta a API, que lê Gold. O GitHub fornece o código usado nas publicações e não participa das consultas ao banco.
+O Python também faz parte do projeto: `planning_pipeline.py` gera as bases locais e o snapshot usado quando a consulta online está indisponível. O agendamento diário usa `functions/dailyetl/index.mjs` e as rotinas SQL de `database/`.
 
-O processamento diário atual usa `functions/dailyetl/index.mjs` e as funções SQL em `database/`. O pipeline Python `planning_pipeline.py` reproduz a geração local e o snapshot estático de contingência. Ele não é executado a cada consulta nem é o mecanismo do agendamento diário atual.
+O botão **Atualizar dados** refaz a consulta pela API. As simulações e a aplicação da equipe sugerida recalculam os resultados sem alterar o histórico. A execução do pipeline fica fora dos controles do painel.
 
-O proxy em [dist/vercel.json](dist/vercel.json) aponta para [o serviço Render](https://planejamento-operacional-neon-preview.onrender.com). O nome técnico do serviço ainda contém `preview`; esse é o destino configurado para a integração publicada.
+## Como o cálculo funciona
 
-## Como usar
+A janela operacional vai das 10h às 18h. Em cada intervalo, o modelo soma as novas entradas ao saldo anterior e calcula quantos pedidos podem ser expedidos.
 
-1. Escolha uma data no seletor ou na aba Histórico.
-2. Compare as capacidades de separação, conferência e expedição na Visão geral.
-3. No Simulador, teste Pico +20%, eficiência ou equipe.
-4. Aplique a equipe sugerida e acompanhe a expedição e o saldo por hora.
-5. Exporte o CSV, se necessário. Restaurar cenário retorna aos parâmetros base da data selecionada.
+A capacidade de cada processo é dada por:
 
-O histórico mostra os indicadores base de cada dia. As alterações do simulador ficam apenas na consulta e na interface.
+`equipe × produtividade por pessoa/hora × eficiência`
 
-## Dados e atualização
+O resultado é arredondado para baixo. A menor capacidade entre os três processos limita o fluxo. A capacidade ociosa de uma hora não é transferida para a seguinte.
 
-O banco dedicado mantém `planning_bronze` (entrada), `planning_silver` (validação e deduplicação), `planning_gold` (snapshots e indicadores) e `planning_control` (auditoria).
+A variação de demanda afeta somente as novas entradas; o saldo inicial é mantido. O dimensionamento considera também as ondas de chegada, porque uma equipe suficiente para a média do dia pode não atender um pico próximo ao corte.
 
-A carga inicial abrange 90 datas. O agendamento documentado é diário às **06h de Recife**, com recuperação de até sete datas recentes ausentes. O limite de 90 datas da consulta não apaga dados antigos do banco. Configuração e execução do agendamento precisam ser verificadas no ambiente; detalhes em [database/README.md](database/README.md).
+Ao aplicar a sugestão, o painel adiciona pessoas aos processos que precisam de reforço e mantém as equipes que já estão acima do mínimo calculado.
 
-Sem API ou banco disponível, o painel informa a contingência e conserva o cenário já carregado ou o snapshot local. Os cálculos locais continuam disponíveis, sem indicar os dados como uma consulta atualizada ao banco.
+### Exemplo: cenário de 22/12/2026
 
-## Regras e indicadores
+Com eficiência de 85%, a equipe base de 22 pessoas consegue expedir 2.448 dos 3.240 pedidos. A projeção indica 792 pedidos pendentes no corte.
 
-- Janela operacional: 10h às 18h, em oito intervalos.
-- Demanda até o corte: saldo inicial mais novas entradas; a variação percentual afeta somente as entradas.
-- Capacidade por etapa: equipe × taxa nominal × eficiência, arredondada para baixo.
-- Capacidade do fluxo: menor capacidade entre as três etapas.
-- Expedição por hora: mínimo entre pedidos disponíveis e capacidade. Capacidade ociosa não passa para outra hora.
-- Saldo final: saldo anterior + entradas − expedição.
-- Atendimento previsto: expedição total ÷ demanda total; sem demanda, o resultado é indefinido.
-- Equipe mínima: considera a demanda total e as ondas de chegada antes do corte. Aplicar a sugestão adiciona reforço onde falta, sem retirar excedentes.
-- Pendência no corte é volume projetado; não representa probabilidade de atraso.
-
-Referência reproduzível de **22/12/2026**, com eficiência de 85%:
-
-| Cenário | Demanda | Equipe | Expedição prevista | Pendência |
+| Cenário | Pedidos | Pessoas | Expedição prevista | Saldo no corte |
 | --- | ---: | ---: | ---: | ---: |
 | Base | 3.240 | 22 | 2.448 | 792 |
 | Base com reforço | 3.240 | 29 | 3.240 | 0 |
-| Pico +20%, equipe base | 3.840 | 22 | 2.448 | 1.392 |
-| Pico +20%, com reforço | 3.840 | 34 | 3.840 | 0 |
+| Pico de 20%, equipe base | 3.840 | 22 | 2.448 | 1.392 |
+| Pico de 20%, com reforço | 3.840 | 34 | 3.840 | 0 |
 
-Esses resultados pertencem à data de referência; outras datas têm volumes próprios.
+Os valores são projeções dessa data, dentro das premissas do modelo. O cálculo agrega as etapas por hora e não inclui trânsito interno, pausas adicionais, mix de SKUs, prioridades, falhas de equipamentos ou cancelamentos. A pendência representa um volume de pedidos, não uma probabilidade de atraso.
 
-O modelo agrega as etapas por hora. Não contempla trânsito interno, pausas adicionais, mix de SKUs, prioridades, falhas de equipamentos ou cancelamentos. As projeções precisam ser calibradas e validadas para uso operacional.
+## Dados e atualização
 
-## Executar localmente
+| Schema | Conteúdo |
+| --- | --- |
+| `planning_bronze` | Pedidos gerados, preservados para conferência. |
+| `planning_silver` | Pedidos validados e sem duplicidades. |
+| `planning_gold` | Cenários, demanda por hora e indicadores diários. |
+| `planning_control` | Registros de execução e contagens da carga. |
 
-Na raiz do repositório, para abrir somente o painel com o snapshot de contingência:
+O agendamento previsto é às **06h, no horário de Recife**, com recuperação de até sete datas recentes que estejam faltando. O limite de 90 datas na consulta do painel não apaga os registros anteriores do banco.
 
-```bash
-python -m http.server --directory dist 8000
-```
+Quando a consulta falha, o painel mantém o cenário carregado ou usa o snapshot local e informa essa condição na tela. Os cálculos continuam disponíveis.
 
-Acesse http://localhost:8000/. Esse servidor estático não oferece API nem proxy Vercel; a interface informa o uso local.
+A configuração das cargas e as consultas para acompanhar sua execução estão em [database/README.md](database/README.md).
 
-Para servir painel e API juntos:
+## Rodar localmente
+
+Execute os comandos na raiz do repositório, com Python e Node.js instalados.
+
+Para abrir o painel com a API:
 
 ```bash
 python -m pip install -r backend/requirements.txt
 python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
 ```
 
-Acesse http://127.0.0.1:8000/ e http://127.0.0.1:8000/docs. Para ler PostgreSQL, configure no ambiente privado do backend `PLANNING_DATABASE_URL` com perfil de leitura Gold. Sem essa variável, a API usa o snapshot estático. Veja [backend/README.md](backend/README.md).
+O painel fica em http://127.0.0.1:8000/ e a documentação dos endpoints em http://127.0.0.1:8000/docs.
 
-## Reprodução do pipeline Python e validação
+Sem configuração de banco, a API usa o snapshot que acompanha o projeto. Para consultar o Neon, configure `PLANNING_DATABASE_URL` no ambiente do backend com uma conta de leitura Gold. Os endpoints e parâmetros estão em [backend/README.md](backend/README.md).
+
+Para abrir apenas os arquivos estáticos:
+
+```bash
+python -m http.server --directory dist 8000
+```
+
+Acesse http://localhost:8000/. Nesse modo, o cálculo é local e as consultas à API ficam indisponíveis.
+
+## Gerar a base local e executar os testes
 
 ```bash
 python -m pip install -r requirements.txt -r backend/requirements.txt
@@ -115,16 +107,18 @@ python -m unittest backend.test_api backend.test_history -v
 node --test tests/*.test.cjs tests/*.test.mjs
 ```
 
-Python e Node.js devem estar disponíveis. Execute os testes sem `PLANNING_DATABASE_URL` para usar a base estática de referência. Gere primeiro os arquivos com `planning_pipeline.py`: os testes do modelo JavaScript leem `data/planning/gold/planning.json`.
+Execute os testes sem `PLANNING_DATABASE_URL`, usando a base estática de referência. A geração local precisa vir antes dos testes JavaScript, que leem `data/planning/gold/planning.json`.
 
-O pipeline grava `data/logistics/`, as camadas locais em `data/planning/` e regenera `dist/planning-data.js`. Isso não carrega nem atualiza Neon. A execução local pode alterar a data de geração do snapshot versionado.
+O pipeline grava as bases em `data/logistics/` e `data/planning/` e atualiza `dist/planning-data.js`, incluindo seu horário de geração. Essa execução não grava no Neon.
 
-A suíte cobre conservação de pedidos, gargalos, ondas tardias, dimensionamento, validação da API, histórico, contingência e chamadas do agendamento. Inclui 1.364 comparações dos motores Python e JavaScript. Os testes locais usam dados estáticos e mocks; não comprovam disponibilidade dos serviços ou execução real do agendamento.
+Os testes cobrem conservação de pedidos, capacidade por processo, ondas tardias, dimensionamento, parâmetros da API, seleção de data e comportamento em falhas. Há 1.364 comparações entre os resultados dos motores Python e JavaScript. Os testes de histórico usam consultas simuladas; a conexão com os serviços e a execução do agendamento precisam ser verificadas no ambiente integrado.
 
-O ETL logístico de referência foi preservado em `etl_pipeline.py`: [repositório original](https://github.com/giliardif/etl-logistics-pipeline), commit `70164ec98dcde8795734124242c3e8a45a11c141`.
+## Referências técnicas
 
-## Publicação e manutenção
+O proxy da Vercel está em [dist/vercel.json](dist/vercel.json). Seu destino é o serviço [planejamento-operacional-neon-preview](https://planejamento-operacional-neon-preview.onrender.com), usado pela integração publicada.
 
-O frontend integrado está publicado na Vercel, com API no Render e histórico no Neon. Mudanças de interface, código ou infraestrutura devem ser validadas em teste antes de publicação, conforme o fluxo do projeto.
+O ETL de referência está preservado em `etl_pipeline.py`, a partir do [projeto de logística](https://github.com/giliardif/etl-logistics-pipeline), commit `70164ec98dcde8795734124242c3e8a45a11c141`.
 
-Esta revisão documental de 23/12/2026 descreve o código versionado e as decisões atuais. Para diagnosticar o ambiente, confira o status da fonte no painel, `/healthz` da API e os registros de execução descritos na documentação do banco.
+As alterações de interface, código e infraestrutura passam pelo ambiente de teste antes da publicação.
+
+**Giliardi Freitas**
